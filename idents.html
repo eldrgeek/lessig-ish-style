@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Write a logo animation as plain text and watch it play. The ident card of SomaScript, the language behind Lessig-ish Style.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Idents · Lessig-ish Style</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,800;1,6..96,500&family=Archivo:wght@300;400;600;700;800&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+/* soma-ident.css — the house look for SomaScript `CARD ident` (SoMA logo animations).
+   Authored 2026-11-07 by Claude (Opus 5.5) for Mike Wolf. Colours and faces from somastudios.ai.
+   Needs Limelight, Bodoni Moda and Archivo from Google Fonts. A new look is a new .look-* block. */
+.soma-ident{
+  --si-velvet:#13091d; --si-velvet-2:#1f1030; --si-velvet-3:#2c1742; --si-pit:#0c0613;
+  --si-gold:#f6c453; --si-bulb:#fff1c2; --si-cyan:#45d6e6; --si-ink:#f8f0e6; --si-muted:#c3b2cf;
+  container-type:inline-size; position:relative; display:grid; place-items:center;
+  width:100%; max-width:100%; aspect-ratio:16/9; overflow:hidden; color:var(--si-gold);
+  background:radial-gradient(120% 120% at 50% 0%,var(--si-velvet-3),var(--si-velvet-2) 55%,var(--si-pit));
+}
+.soma-ident .si-box{position:relative; display:grid; justify-items:center; gap:2.2cqi; text-align:center}
+.soma-ident .si-layers{position:relative}
+.soma-ident .si-mark{display:flex; align-items:baseline; justify-content:center; white-space:nowrap; line-height:1.05}
+.soma-ident .si-b{position:absolute; inset:0; mix-blend-mode:screen}
+.soma-ident .si-g{display:inline-flex; align-items:baseline}
+.soma-ident .si-c{position:relative; display:inline-block}
+.soma-ident .si-t{display:inline-block; overflow:hidden; white-space:nowrap; max-width:0; vertical-align:baseline}
+.soma-ident .si-measure{font-size:1em !important; top:0 !important}
+.soma-ident .si-flash{position:absolute; inset:-40% -30%; background:radial-gradient(closest-side,rgba(255,241,194,.55),transparent); opacity:0; pointer-events:none}
+.soma-ident .si-cap{font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-weight:700; font-size:1.7cqi; letter-spacing:.5em; padding-left:.5em; text-transform:uppercase; color:var(--si-muted); opacity:0; white-space:nowrap}
+.soma-ident .si-second{position:relative; font-family:'Limelight','Bodoni Moda',Georgia,serif; font-size:6cqi; letter-spacing:.06em; white-space:nowrap; line-height:1.1}
+.soma-ident .si-dim{color:rgba(138,120,153,.28)}
+.soma-ident .si-lit{position:absolute; inset:0; color:var(--si-bulb); text-shadow:0 0 16px rgba(255,241,194,.6),0 0 40px rgba(246,196,83,.35); clip-path:circle(0 at 0% 50%)}
+.soma-ident .si-beam{position:absolute; top:50%; left:0; width:3.2em; height:3.2em; margin:-1.6em 0 0 -1.6em; border-radius:50%; background:radial-gradient(closest-side,rgba(255,241,194,.35),transparent); opacity:0; pointer-events:none}
+
+/* look: marquee — Limelight gold, the small o raised and lit like a bulb */
+.soma-ident.look-marquee .si-mark{font-family:'Limelight','Bodoni Moda',Georgia,serif; font-size:15cqi; letter-spacing:.03em; text-shadow:0 0 18px rgba(246,196,83,.5),0 0 54px rgba(255,63,115,.3),0 3px 0 #7a4c12}
+.soma-ident.look-marquee.si-grows .si-mark{font-size:6.4cqi}
+.soma-ident.look-marquee .si-lo{font-size:.62em; top:-.42em; color:var(--si-bulb)}
+.soma-ident.look-marquee .si-t{color:var(--si-bulb)}
+
+/* look: registration — heavy Bodoni in two inks, the o italic */
+.soma-ident.look-registration .si-mark{font-family:'Bodoni Moda','Didot',Georgia,serif; font-weight:800; font-size:17cqi; letter-spacing:-.01em}
+.soma-ident.look-registration .si-lo{font-style:italic; font-weight:500; font-size:.82em}
+.soma-ident.look-registration .si-cap{color:var(--si-ink); font-weight:800}
+</style>
+<!--
+  SoMA Ident Editor. Authored 2026-11-07 by Claude (Opus 5.5, cloud thread "SS: Rebrand SOMA
+  Studios as SoMA") at Mike Wolf's request: the logo animations as editable SomaScript text,
+  with a live preview and scrubber. Source of truth: brand/soma-idents/idents.fountain.
+-->
+<style>
+/* Layout: an editing bay. Script on the left in Courier, the monitor on the right; the
+   transport (play, scrubber, timecode) sits under the monitor like a deck's controls. */
+:root{
+  --bay:#110818; --panel:#1a0e26; --panel-2:#241433; --line:rgba(246,196,83,.18);
+  --gold:#f6c453; --cyan:#45d6e6; --rouge:#ff3f73; --ink:#f8f0e6; --muted:#c3b2cf; --faint:#8a7899;
+  --display:'Bodoni Moda',Georgia,serif; --body:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --mono:'Courier Prime','Courier New',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{background:var(--bay);color:var(--ink)}
+body{font-family:var(--body);font-size:15px;line-height:1.5;font-weight:400;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1360px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 32px;display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}
+header h1{font-family:var(--display);font-weight:500;font-size:clamp(1.5rem,3vw,2rem);margin:0}
+header h1 b{font-family:'Limelight',Georgia,serif;font-weight:400;color:var(--gold)}
+header p{margin:0;color:var(--muted);max-width:70ch}
+.bay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+@media (max-width:900px){.bay{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0;display:grid}
+.pane-head{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:.72rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.pane-head .sp{margin-left:auto}
+textarea{width:100%;min-height:clamp(320px,62vh,640px);resize:vertical;border:0;outline:0;background:transparent;color:var(--ink);font-family:var(--mono);font-size:14px;line-height:1.6;padding:14px 16px;tab-size:4;white-space:pre;overflow:auto}
+textarea:focus-visible{box-shadow:inset 0 0 0 2px var(--cyan)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 .78rem var(--body);letter-spacing:.04em;cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn.gold{background:var(--gold);color:#13091d;border-color:var(--gold)}
+.scenes{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.scene{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:4px;padding:5px 10px;font:600 .74rem var(--body);letter-spacing:.06em;cursor:pointer;text-align:left}
+.scene[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:rgba(246,196,83,.08)}
+.scene.bad{border-color:var(--rouge);color:var(--rouge)}
+.monitor{padding:12px}
+.transport{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line)}
+.transport input[type=range]{flex:1;min-width:0;accent-color:var(--gold)}
+.tc{font-family:var(--mono);font-size:.9rem;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.err{margin:0 12px 12px;padding:10px 12px;border-left:3px solid var(--rouge);background:rgba(255,63,115,.08);color:var(--ink);font-size:.88rem}
+.err b{color:var(--rouge)}
+.moves{padding:12px 14px 14px;display:grid;gap:6px;font-size:.86rem;color:var(--muted)}
+.moves dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px}
+.moves dt{font-family:var(--mono);color:var(--gold)}
+.moves dd{margin:0}
+.note{font-size:.82rem;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+
+<style>/* Lessig-ish shell: black, amber, mono. The monitor keeps the SoMA ident look. */
+:root{--bay:#000;--panel:#0b0b0b;--panel-2:#161616;--line:#262626;--gold:#ffb020;--muted:#9a9a9a;--faint:#6b6b6b;--display:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.lnav{display:flex;justify-content:space-between;align-items:center;padding:18px 26px;font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:.82rem;letter-spacing:.04em}
+.lnav b{color:#ffb020}.lnav a{color:#fff;text-decoration:none;opacity:.85;margin-left:22px}.lnav a:hover{opacity:1;text-decoration:underline}
+header h1 b{font-family:inherit;font-weight:800;color:var(--gold)}</style>
+</head>
+<body>
+<nav class="lnav"><span><b>Lessig-ish</b> Style</span><span><a href="index.html">Home</a><a href="present.html">Watch</a><a href="idents.html" aria-current="page">Idents</a><a href="about.html">About</a></span></nav>
+
+<div class="wrap">
+  <header>
+    <h1><b>Ident</b> editor</h1>
+    <p>The logo animations, written as SomaScript. Change a time, a word or a duration on the left and the monitor replays it. Drag the scrubber to check any frame.</p>
+  </header>
+
+  <div class="bay">
+    <section class="pane" aria-label="Script">
+      <div class="pane-head">idents.fountain <span class="sp"></span><button class="btn" type="button" id="copy">Copy text</button><button class="btn" type="button" id="reset">Reset</button></div>
+      <textarea id="src" spellcheck="false" aria-label="SomaScript source"></textarea>
+    </section>
+
+    <section class="pane" aria-label="Monitor">
+      <div class="pane-head">Monitor <span class="sp"></span><span id="look"></span></div>
+      <div class="scenes" id="scenes" role="group" aria-label="Idents in this script"></div>
+      <div class="monitor"><div id="stage" class="soma-ident"></div></div>
+      <div class="transport">
+        <button class="btn gold" type="button" id="play" aria-label="Play">▶ Play</button>
+        <input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Scrub through the ident">
+        <span class="tc" id="tc">0.00s / 0.00s</span>
+      </div>
+      <div class="err" id="err" hidden></div>
+      <div class="moves">
+        <dl id="moves"></dl>
+        <p class="note">Edits stay in this browser until you copy them into the repo file (brand/soma-idents/idents.fountain in the soma repo) or ask Claude to commit them.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="text/plain" id="seed">
+Title: SoMA idents
+Credit: SoMA Studios
+Draft date: 2026-11-07
+
+SETTINGS
+format: 16:9
+theme: soma-dark
+
+[[The house logo animations, written as SomaScript. Each one is a CARD ident. Edit a time, a word or a duration and press Play. Times are seconds from the start of the card; the number in brackets is how long a move takes.]]
+
+.A1 UNFOLD
+
+CARD ident
+look: marquee
+hold: 5s
+# SoMA
+0.5s  grow into: Society of Minds Aligned  (1s)
+2.7s  drop: Society of  (0.8s)
+3.5s  show line: SoMA Studios · a Minds Aligned company  (0.8s)
+
+.A2 REGISTRATION
+
+CARD ident
+look: registration
+hold: 4s
+# SoMA
+0s    split: gold, cyan  (0.22em)
+0s    snap together  (2.2s)
+2.05s flash  (0.9s)
+2.4s  show line: MINDS ALIGNED  (0.9s)
+
+.A3 SPOTLIGHT
+
+CARD ident
+look: marquee
+hold: 4.2s
+# SoMA
+## Minds Aligned
+0s    flare: o  (1.1s)
+0.9s  sweep: Minds Aligned  (2.6s)
+
+.A1 BACKWARDS — MINDS ALIGNED OPENER
+
+[[The same unfold run in reverse, for the Minds Aligned page.]]
+
+CARD ident
+look: marquee
+hold: 4s
+# SoMA
+0s    start as: Minds Aligned
+0.6s  grow into: Society of Minds Aligned  (0.9s)
+2s    shrink to letters  (1s)
+</script>
+<script>
+/* soma-ident.js — plays SomaScript `CARD ident` blocks (SoMA logo animations).
+ *
+ * Authored 2026-11-07 by Claude (Opus 5.5, cloud thread "SS: Rebrand SOMA Studios as SoMA")
+ * at Mike Wolf's request: the logo animations are written as text, so they can be edited
+ * the way films are, and the Storyboard / SomaCut can open them.
+ *
+ * No dependencies. Exposes window.SomaIdent = { parseDocument, parseIdent, build, MOVES }.
+ * build() returns a player whose seek(t) is deterministic, which is what a frame-step
+ * renderer (SomaCut's reveal-card capture) needs to turn an ident into video.
+ *
+ * Grammar (one block, ends at a blank line):
+ *   CARD ident
+ *   look: marquee | registration
+ *   hold: 5s
+ *   # SoMA                         the wordmark (each letter can grow into a word)
+ *   ## Minds Aligned               optional second line (for sweep)
+ *   0.5s  grow into: Society of Minds Aligned  (1s)
+ *   <time>  <move>[: <what>]  [(<duration or amount>)]
+ */
+(function (root) {
+  'use strict';
+
+  var MOVES = {
+    'grow into': 'Each letter of the wordmark grows into a word. Give one word per letter.',
+    'drop': 'The named words fold away.',
+    'shrink to letters': 'Every word shrinks back to its letter.',
+    'start as': 'Begin already grown, showing only these words.',
+    'show line': 'A line of small capitals fades in under the logo.',
+    'split': 'Two coloured copies start apart: "split: gold, cyan (0.22em)".',
+    'snap together': 'The two copies wobble into register.',
+    'flash': 'A burst of light behind the logo.',
+    'flare': 'One letter lights up like a marquee bulb: "flare: o".',
+    'sweep': 'A follow-spot lights the second line from left to right.'
+  };
+  var LOOKS = ['marquee', 'registration'];
+  var COLORS = { gold: '#f6c453', cyan: '#45d6e6', rouge: '#ff3f73', bulb: '#fff1c2', ink: '#f8f0e6' };
+
+  function ParseError(msg, line) { this.message = msg; this.line = line; }
+
+  function secs(raw, line, what) {
+    var m = /^(\d+(?:\.\d+)?)\s*s?$/.exec(String(raw).trim());
+    if (!m) throw new ParseError((what || 'time') + ' must be seconds, like 0.5s (got "' + raw + '")', line);
+    return Number(m[1]);
+  }
+
+  var STEP_RE = /^(\d+(?:\.\d+)?)s\s+([a-z][a-z ]*?)\s*(?::\s*(.*?))?\s*(?:\((.+?)\))?\s*$/i;
+
+  /* lines: the block's lines, cue first. lineBase: document line number of the cue. */
+  function parseIdent(lines, lineBase) {
+    lineBase = lineBase || 1;
+    var card = { look: 'marquee', hold: 4, title: '', second: '', steps: [], line: lineBase };
+    for (var i = 1; i < lines.length; i++) {
+      var ln = lineBase + i, s = lines[i].replace(/\[\[.*?\]\]/g, '').trim();
+      if (!s) continue;
+      var f = /^(look|hold):\s*(.*)$/i.exec(s);
+      if (f) {
+        if (f[1].toLowerCase() === 'hold') card.hold = secs(f[2], ln, 'hold');
+        else {
+          var look = f[2].trim().toLowerCase();
+          if (LOOKS.indexOf(look) < 0) throw new ParseError('look must be one of: ' + LOOKS.join(', '), ln);
+          card.look = look;
+        }
+        continue;
+      }
+      var h = /^(#{1,2})\s+(.*)$/.exec(s);
+      if (h) { if (h[1] === '#') card.title = h[2].trim(); else card.second = h[2].trim(); continue; }
+      var m = STEP_RE.exec(s);
+      if (!m) throw new ParseError('I can\'t read this line. A move looks like "0.5s  drop: Society of  (0.8s)"', ln);
+      var verb = m[2].trim().toLowerCase();
+      if (!MOVES[verb]) throw new ParseError('Unknown move "' + verb + '". Moves: ' + Object.keys(MOVES).join(', '), ln);
+      card.steps.push({ at: Number(m[1]), verb: verb, arg: (m[3] || '').trim(), extra: (m[4] || '').trim(), line: ln });
+    }
+    if (!card.title) throw new ParseError('The ident needs a "# " line with the wordmark, like "# SoMA"', lineBase);
+    var letters = card.title.replace(/\s+/g, '');
+    card.steps.forEach(function (st) {
+      st.dur = 0;
+      if (st.verb === 'split') return;
+      if (st.extra) st.dur = secs(st.extra, st.line, 'duration');
+      if ((st.verb === 'grow into' || st.verb === 'start as') && !st.arg) throw new ParseError('"' + st.verb + '" needs words after the colon', st.line);
+      if (st.verb === 'grow into') {
+        var words = st.arg.split(/\s+/);
+        if (words.length !== letters.length) throw new ParseError('"' + card.title + '" has ' + letters.length + ' letters, so "grow into" needs ' + letters.length + ' words (got ' + words.length + ')', st.line);
+        words.forEach(function (w, k) {
+          if (w[0].toLowerCase() !== letters[k].toLowerCase()) throw new ParseError('Word ' + (k + 1) + ' "' + w + '" should start with "' + letters[k] + '"', st.line);
+        });
+      }
+      if (st.at + st.dur > card.hold + 1e-6) throw new ParseError('This move ends at ' + (st.at + st.dur).toFixed(2) + 's, after hold ' + card.hold + 's', st.line);
+    });
+    card.steps.sort(function (a, b) { return a.at - b.at; });
+    return card;
+  }
+
+  /* A whole SomaScript document -> [{ name, card } | { name, error }] for each CARD ident. */
+  function parseDocument(text) {
+    var lines = String(text).split(/\r?\n/), out = [], scene = 'Ident';
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].trim();
+      var sh = /^\.(?!\.)(.+)$/.exec(s) || /^((?:INT|EXT|INT\/EXT)\.? .+)$/.exec(s);
+      if (sh) { scene = sh[1].trim(); continue; }
+      if (/^CARD\s+ident\s*$/i.test(s)) {
+        var block = [lines[i]], j = i + 1;
+        while (j < lines.length && lines[j].trim() !== '') block.push(lines[j++]);
+        try { out.push({ name: scene, card: parseIdent(block, i + 1) }); }
+        catch (e) { if (!(e instanceof ParseError)) throw e; out.push({ name: scene, error: e.message, line: e.line }); }
+        i = j;
+      }
+    }
+    return out;
+  }
+
+  /* ---------- timeline: one Web Animation per element+property, all the same length ---------- */
+  function Timeline(hold) { this.hold = hold; this.tracks = []; }
+  Timeline.prototype.track = function (el, prop, init) {
+    for (var i = 0; i < this.tracks.length; i++) if (this.tracks[i].el === el && this.tracks[i].prop === prop) return this.tracks[i];
+    var t = { el: el, prop: prop, init: init, segs: [] }; this.tracks.push(t); return t;
+  };
+  /* frames: [[fraction 0..1, value], ...]; a zero duration sets the value instantly. */
+  Timeline.prototype.seg = function (el, prop, init, at, dur, frames, easing) {
+    this.track(el, prop, init).segs.push({ at: at, dur: dur, frames: frames, easing: easing || 'cubic-bezier(.6,0,.2,1)' });
+  };
+  Timeline.prototype.compile = function () {
+    var H = this.hold, anims = [];
+    this.tracks.forEach(function (t) {
+      var kf = [], cur = t.init, last = 0;
+      function push(off, v, easing) {
+        off = Math.min(1, Math.max(last, off)); last = off;
+        var k = { offset: off }; k[t.prop] = v; if (easing) k.easing = easing; kf.push(k);
+      }
+      push(0, t.init);
+      t.segs.sort(function (a, b) { return a.at - b.at; }).forEach(function (s) {
+        push(s.at / H, cur, s.easing);
+        s.frames.forEach(function (fr) { push((s.at + fr[0] * s.dur) / H, fr[1], s.easing); cur = fr[1]; });
+      });
+      push(1, cur);
+      t.el.style[t.prop] = t.init;
+      anims.push(t.el.animate(kf, { duration: H * 1000, fill: 'both' }));
+    });
+    anims.forEach(function (a) { a.pause(); a.currentTime = 0; });
+    return anims;
+  };
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function px(n) { return n.toFixed(3) + 'em'; }  /* n is in em (see meas) */
+
+  /* Build the ident inside `stage` and return a player. */
+  function build(stage, card) {
+    stage.innerHTML = '';
+    stage.className = 'soma-ident look-' + card.look;
+    var tl = new Timeline(card.hold);
+    var box = el('div', 'si-box'); stage.appendChild(box);
+    var flash = el('div', 'si-flash'); box.appendChild(flash);
+    var grows = card.steps.some(function (s) { return s.verb === 'grow into' || s.verb === 'start as'; });
+    if (grows) stage.classList.add('si-grows');
+
+    function makeMark(cls) {
+      var line = el('div', 'si-mark ' + (cls || '')), groups = [];
+      var letters = card.title.replace(/\s+/g, '').split('');
+      letters.forEach(function (ch) {
+        var g = el('span', 'si-g'), c = el('span', 'si-c' + (ch === ch.toLowerCase() && ch !== ch.toUpperCase() ? ' si-lo' : ''), ch), t = el('span', 'si-t');
+        g.appendChild(c); g.appendChild(t); line.appendChild(g);
+        groups.push({ ch: ch, g: g, c: c, t: t, word: ch });
+      });
+      return { line: line, groups: groups };
+    }
+    var layers = [makeMark('si-a')];
+    var layerWrap = el('div', 'si-layers'); layerWrap.appendChild(layers[0].line); box.appendChild(layerWrap);
+
+    var splitStep = card.steps.filter(function (s) { return s.verb === 'split'; })[0];
+    if (splitStep) {
+      var cols = splitStep.arg.split(/\s*,\s*/);
+      var b = makeMark('si-b'); b.line.setAttribute('aria-hidden', 'true');
+      layers[0].line.style.color = COLORS[cols[0]] || cols[0] || COLORS.gold;
+      b.line.style.color = COLORS[cols[1]] || cols[1] || COLORS.cyan;
+      layerWrap.appendChild(b.line); layers.push(b);
+    }
+
+    var second = null;
+    if (card.second) {
+      second = el('div', 'si-second');
+      var dim = el('span', 'si-dim', card.second), lit = el('span', 'si-lit', card.second), beam = el('span', 'si-beam');
+      lit.setAttribute('aria-hidden', 'true');
+      second.appendChild(dim); second.appendChild(lit); second.appendChild(beam); box.appendChild(second);
+      second.parts = { dim: dim, lit: lit, beam: beam };
+    }
+    var cap = null;
+
+    /* Words for each letter, taken from the first "grow into" or "start as". */
+    var growStep = card.steps.filter(function (s) { return s.verb === 'grow into'; })[0];
+    if (growStep) {
+      var ws = growStep.arg.split(/\s+/);
+      layers.forEach(function (L) { L.groups.forEach(function (G, k) { G.word = ws[k]; G.t.textContent = ws[k].slice(1); }); });
+    }
+
+    /* Measure each tail and each whole word at full size, for pixel-exact widths. */
+    /* Widths are kept in em, so the logo stays right when the monitor resizes or fonts settle. */
+    var meas = [], fs = parseFloat(getComputedStyle(layers[0].line).fontSize) || 16;
+    layers[0].groups.forEach(function (G) {
+      G.c.classList.add('si-measure'); G.t.style.maxWidth = 'none';
+      meas.push({ tail: (G.t.getBoundingClientRect().width + 1) / fs, cap: (G.c.getBoundingClientRect().width + 1) / fs });
+      G.c.classList.remove('si-measure'); G.t.style.maxWidth = '';
+    });
+    var GAP = '0.28em';
+
+    function inPhrase(phrase) {
+      var want = phrase.toLowerCase().split(/\s+/);
+      return layers[0].groups.map(function (G) { return want.indexOf(G.word.toLowerCase()) >= 0; });
+    }
+    function eachGroup(fn) { layers.forEach(function (L) { L.groups.forEach(function (G, k) { fn(G, k); }); }); }
+    function lastVisible(mask) { var l = -1; mask.forEach(function (v, k) { if (v) l = k; }); return l; }
+
+    card.steps.forEach(function (s) {
+      var a = s.at, d = s.dur;
+      switch (s.verb) {
+        case 'grow into':
+          eachGroup(function (G, k) {
+            var last = k === layers[0].groups.length - 1;
+            tl.seg(G.t, 'maxWidth', '0px', a, d, [[1, px(meas[k].tail)]]);
+            tl.seg(G.c, 'maxWidth', px(meas[k].cap), a, d, [[1, px(meas[k].cap)]]);
+            tl.seg(G.g, 'opacity', '1', a, d, [[1, '1']]);
+            tl.seg(G.c, 'overflow', 'visible', a + d, 0, [[1, 'visible']]);
+            tl.seg(G.g, 'marginRight', '0em', a, d, [[1, last ? '0em' : GAP]]);
+            if (G.c.classList.contains('si-lo')) {
+              tl.seg(G.c, 'fontSize', '0.62em', a, d, [[1, '1em']]);
+              tl.seg(G.c, 'top', '-0.42em', a, d, [[1, '0em']]);
+            }
+          });
+          break;
+        case 'start as':
+          var mask = inPhrase(s.arg), lv = lastVisible(mask);
+          eachGroup(function (G, k) {
+            tl.seg(G.t, 'maxWidth', '0px', a, 0, [[1, mask[k] ? px(meas[k].tail) : '0px']]);
+            tl.seg(G.c, 'maxWidth', px(meas[k].cap), a, 0, [[1, mask[k] ? px(meas[k].cap) : '0px']]);
+            tl.seg(G.c, 'overflow', 'visible', a, 0, [[1, mask[k] ? 'visible' : 'hidden']]);
+            tl.seg(G.g, 'opacity', '1', a, 0, [[1, mask[k] ? '1' : '0']]);
+            tl.seg(G.g, 'marginRight', '0em', a, 0, [[1, mask[k] && k !== lv ? GAP : '0em']]);
+            if (G.c.classList.contains('si-lo')) {
+              tl.seg(G.c, 'fontSize', '0.62em', a, 0, [[1, '1em']]);
+              tl.seg(G.c, 'top', '-0.42em', a, 0, [[1, '0em']]);
+            }
+          });
+          break;
+        case 'drop':
+          var gone = inPhrase(s.arg), keep = gone.map(function (v) { return !v; }), lk = lastVisible(keep);
+          eachGroup(function (G, k) {
+            if (gone[k]) {
+              tl.seg(G.c, 'maxWidth', px(meas[k].cap), a, d, [[1, '0px']]);
+              tl.seg(G.c, 'overflow', 'visible', a, 0, [[1, 'hidden']]);
+              tl.seg(G.t, 'maxWidth', '0px', a, d, [[1, '0px']]);
+              tl.seg(G.g, 'opacity', '1', a, d, [[1, '0']]);
+              tl.seg(G.g, 'marginRight', '0em', a, d, [[1, '0em']]);
+            } else if (k === lk) {
+              tl.seg(G.g, 'marginRight', '0em', a, d, [[1, '0em']]);
+            }
+          });
+          break;
+        case 'shrink to letters':
+          eachGroup(function (G, k) {
+            tl.seg(G.t, 'maxWidth', '0px', a, d, [[1, '0px']]);
+            tl.seg(G.c, 'maxWidth', px(meas[k].cap), a, d, [[1, px(meas[k].cap)]]);
+            tl.seg(G.g, 'opacity', '1', a, d, [[1, '1']]);
+            tl.seg(G.c, 'overflow', 'visible', a + d, 0, [[1, 'visible']]);
+            tl.seg(G.g, 'marginRight', '0em', a, d, [[1, '0em']]);
+            if (G.c.classList.contains('si-lo')) {
+              tl.seg(G.c, 'fontSize', '0.62em', a, d, [[1, '0.62em']]);
+              tl.seg(G.c, 'top', '-0.42em', a, d, [[1, '-0.42em']]);
+            }
+          });
+          break;
+        case 'show line':
+          cap = el('div', 'si-cap', s.arg); box.appendChild(cap);
+          tl.seg(cap, 'opacity', '0', a, d, [[1, '1']], 'ease-out');
+          tl.seg(cap, 'letterSpacing', '1.1em', a, d, [[1, '0.5em']], 'ease-out');
+          break;
+        case 'split':
+          var off = parseFloat(s.extra) || 0.22;
+          if (layers[1]) {
+            tl.seg(layers[0].line, 'transform', 'translate(' + (-off) + 'em,' + (off * 0.45) + 'em) rotate(-2deg)', a, 0, [[1, 'translate(' + (-off) + 'em,' + (off * 0.45) + 'em) rotate(-2deg)']]);
+            tl.seg(layers[1].line, 'transform', 'translate(' + off + 'em,' + (-off * 0.55) + 'em) rotate(2.5deg)', a, 0, [[1, 'translate(' + off + 'em,' + (-off * 0.55) + 'em) rotate(2.5deg)']]);
+          }
+          break;
+        case 'snap together':
+          if (layers[1]) {
+            var sA = splitStep ? parseFloat(splitStep.extra) || 0.22 : 0.22;
+            tl.seg(layers[0].line, 'transform', 'none', a, d, [[0.4, 'translate(' + (sA * 0.27) + 'em,' + (-sA * 0.18) + 'em) rotate(1deg)'], [0.62, 'translate(' + (-sA * 0.18) + 'em,' + (sA * 0.09) + 'em) rotate(0deg)'], [0.8, 'translate(' + (sA * 0.05) + 'em,0em) rotate(0deg)'], [1, 'translate(0em,0em) rotate(0deg)']], 'ease-in-out');
+            tl.seg(layers[1].line, 'transform', 'none', a, d, [[0.4, 'translate(' + (-sA * 0.3) + 'em,' + (sA * 0.2) + 'em) rotate(-1deg)'], [0.62, 'translate(' + (sA * 0.18) + 'em,' + (-sA * 0.09) + 'em) rotate(0deg)'], [0.8, 'translate(' + (-sA * 0.05) + 'em,0em) rotate(0deg)'], [1, 'translate(0em,0em) rotate(0deg)']], 'ease-in-out');
+          }
+          break;
+        case 'flash':
+          tl.seg(flash, 'opacity', '0', a, d, [[0.25, '1'], [1, '0']], 'ease-out');
+          break;
+        case 'flare':
+          eachGroup(function (G) {
+            if (G.ch.toLowerCase() !== s.arg.toLowerCase()) return;
+            tl.seg(G.c, 'transform', 'none', a, d, [[0.5, 'translateY(-0.08em) scale(1.25)'], [1, 'translateY(0em) scale(1)']], 'ease-in-out');
+            tl.seg(G.c, 'textShadow', '0 0 0px rgba(255,241,194,0)', a, d, [[0.5, '0 0 22px rgba(255,255,255,1)'], [1, '0 0 14px rgba(255,241,194,.8)']], 'ease-in-out');
+          });
+          break;
+        case 'sweep':
+          if (second) {
+            var P = second.parts;
+            tl.seg(P.lit, 'clipPath', 'circle(0em at 0% 50%)', a, d, [[0.12, 'circle(1.2em at 6% 50%)'], [0.7, 'circle(1.3em at 100% 50%)'], [1, 'circle(14em at 50% 50%)']], 'cubic-bezier(.45,0,.25,1)');
+            tl.seg(P.beam, 'left', '0%', a, d, [[0.12, '6%'], [0.7, '100%'], [1, '100%']], 'cubic-bezier(.45,0,.25,1)');
+            tl.seg(P.beam, 'opacity', '0', a, d, [[0.12, '1'], [0.7, '1'], [1, '0']], 'cubic-bezier(.45,0,.25,1)');
+          }
+          break;
+      }
+    });
+
+    /* A second line that is never swept is simply shown. */
+    if (second && !card.steps.some(function (s) { return s.verb === 'sweep'; })) second.parts.lit.style.clipPath = 'none';
+
+    var anims = tl.compile(), raf = 0, listeners = [];
+    function now() { return anims.length ? (anims[0].currentTime || 0) / 1000 : 0; }
+    function tick() { listeners.forEach(function (f) { f(now()); }); if (anims.length && anims[0].playState === 'running') raf = requestAnimationFrame(tick); }
+    return {
+      duration: card.hold,
+      play: function (from) {
+        var t = from == null ? (now() >= card.hold - 0.01 ? 0 : now()) : from;
+        anims.forEach(function (x) { x.currentTime = t * 1000; x.play(); });
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+      },
+      pause: function () { anims.forEach(function (x) { x.pause(); }); tick(); },
+      seek: function (t) { anims.forEach(function (x) { x.pause(); x.currentTime = Math.max(0, Math.min(card.hold, t)) * 1000; }); tick(); },
+      onTime: function (f) { listeners.push(f); },
+      destroy: function () { cancelAnimationFrame(raf); anims.forEach(function (x) { x.cancel(); }); }
+    };
+  }
+
+  root.SomaIdent = { parseDocument: parseDocument, parseIdent: parseIdent, build: build, MOVES: MOVES, LOOKS: LOOKS };
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+(function(){
+  /* The logo is measured once, so wait for its faces: fonts.ready alone resolves before an unused face starts loading. */
+  function whenFonts(fn){
+    if (!document.fonts || !document.fonts.load) return fn();
+    var faces = ['40px Limelight', '800 40px "Bodoni Moda"', 'italic 500 40px "Bodoni Moda"', '700 16px Archivo'];
+    var done = false, go = function(){ if (!done) { done = true; fn(); } };
+    Promise.all(faces.map(function(f){ return document.fonts.load(f).catch(function(){}); })).then(go, go);
+    setTimeout(go, 2500);
+  }
+  var S = window.SomaIdent;
+  var src = document.getElementById('src'), stage = document.getElementById('stage');
+  var scenesEl = document.getElementById('scenes'), errEl = document.getElementById('err');
+  var playBtn = document.getElementById('play'), scrub = document.getElementById('scrub'), tc = document.getElementById('tc');
+  var seed = document.getElementById('seed').textContent.replace(/^\n/, '');
+  var KEY = 'soma-idents-draft-v1', player = null, current = 0, items = [], timer = 0, dragging = false;
+
+  function load(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } }
+  function save(v){ try { localStorage.setItem(KEY, v); } catch(e){} }
+
+  var moves = document.getElementById('moves');
+  Object.keys(S.MOVES).forEach(function(k){
+    var dt = document.createElement('dt'); dt.textContent = k;
+    var dd = document.createElement('dd'); dd.textContent = S.MOVES[k];
+    moves.appendChild(dt); moves.appendChild(dd);
+  });
+
+  function fmt(t){ return t.toFixed(2) + 's'; }
+  function showTime(t){
+    if (!player) return;
+    tc.textContent = fmt(t) + ' / ' + fmt(player.duration);
+    if (!dragging) scrub.value = Math.round(t / player.duration * 1000);
+    playBtn.textContent = (t < player.duration - 0.01 && playing) ? '❚❚ Pause' : '▶ Play';
+  }
+  var playing = false;
+
+  function renderScenes(){
+    scenesEl.innerHTML = '';
+    items.forEach(function(it, i){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'scene' + (it.error ? ' bad' : '');
+      b.textContent = it.name; b.setAttribute('aria-pressed', String(i === current));
+      b.addEventListener('click', function(){ current = i; renderScenes(); mount(true); });
+      scenesEl.appendChild(b);
+    });
+  }
+
+  function mount(autoplay){
+    if (player) { player.destroy(); player = null; }
+    var it = items[current];
+    errEl.hidden = true;
+    if (!it) { stage.innerHTML = ''; return; }
+    if (it.error) {
+      errEl.hidden = false;
+      errEl.innerHTML = '';
+      var b = document.createElement('b'); b.textContent = 'Line ' + it.line + ': ';
+      errEl.appendChild(b); errEl.appendChild(document.createTextNode(it.error));
+      return;
+    }
+    document.getElementById('look').textContent = 'look: ' + it.card.look + ' · hold ' + it.card.hold + 's';
+    player = S.build(stage, it.card);
+    player.onTime(function(t){ if (t >= player.duration - 0.005) playing = false; showTime(t); });
+    if (autoplay) { playing = true; player.play(0); } else { player.seek(player.duration); }
+  }
+
+  function reparse(autoplay){
+    var prevName = items[current] && items[current].name;
+    items = S.parseDocument(src.value);
+    var idx = -1;
+    items.forEach(function(it, i){ if (it.name === prevName && idx < 0) idx = i; });
+    current = idx >= 0 ? idx : Math.min(current, Math.max(0, items.length - 1));
+    renderScenes(); mount(autoplay);
+  }
+
+  function boot(){ src.value = load() || seed; whenFonts(start); }
+  src.addEventListener('input', function(){
+    save(src.value);
+    clearTimeout(timer); timer = setTimeout(function(){ reparse(true); }, 450);
+  });
+  playBtn.addEventListener('click', function(){
+    if (!player) return;
+    if (playing) { playing = false; player.pause(); } else { playing = true; player.play(); }
+  });
+  scrub.addEventListener('input', function(){
+    if (!player) return;
+    dragging = true; playing = false;
+    player.seek(scrub.value / 1000 * player.duration);
+    dragging = false;
+  });
+  document.getElementById('reset').addEventListener('click', function(){ src.value = seed; save(seed); reparse(true); });
+  document.getElementById('copy').addEventListener('click', function(){
+    var done = function(){ var b = document.getElementById('copy'); b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy text'; }, 1500); };
+    try { navigator.clipboard.writeText(src.value).then(done, function(){ src.select(); }); } catch(e){ src.select(); }
+  });
+
+  function start(){ reparse(false); setTimeout(function(){ if (player) { playing = true; player.play(0); } }, 500); }
+  /* Unbuilt copy in the repo: read the script file next to the page. */
+  if (seed.trim() === '/*FOUNTAIN*/') {
+    fetch('idents.fountain').then(function(r){ return r.text(); }).then(function(t){ seed = t; boot(); }, function(){ seed = ''; boot(); });
+  } else boot();
+})();
+</script>
+
+<script src="/vendor/soma-feedback/soma-chip-loader.js" data-site="lessig-ish-style" data-area="idents" data-no-google defer></script>
+</body>
+</html>
